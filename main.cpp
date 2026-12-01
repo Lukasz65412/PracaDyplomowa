@@ -15,7 +15,7 @@ int main() {
     Node * tmp = tree.root;
 
     while (false && tmp != nullptr) {
-        std::cout << tmp->startKey <<"-"<<tmp->endKey<<"-"<<tmp->filter->isLeaf<<"-"<<tmp->filter->array_len<<"-"<<tmp->filter->start<<"-"<<tmp->filter->start << std::endl;
+        std::cout << tmp->startKey <<"-"<<tmp->endKey<<"-"<<tmp->filter->isLeaf<<"-"<<tmp->filter->array_len<<"-" << std::endl;
         tmp = tmp->children[0];
     }
     for (int i = 0; i<tree.leafs.size(); i++) {
@@ -44,7 +44,7 @@ int main() {
     std::vector<Node *> * trees = new std::vector<Node *>[2];
     trees[0].push_back(tree.root);
     trees[1].push_back(tree.root);
-    res = avx2::conjunctionSearch(trees, keys,2);
+    res = avx2::conjunctionSearch(trees, keys);
     if (res != nullptr) {
         for (auto a : *res) {
             for (int i = a->startKey; i <= a->endKey; i++) {
