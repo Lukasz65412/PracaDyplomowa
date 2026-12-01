@@ -9,8 +9,9 @@
 void BloomFilterTree::build(dbu::record table[], size_t tabSize, size_t offset) {
     leafs.resize((tabSize-1)/offset+1);
     size_t bfs = (mSize-1)/32 +1;
-    uint32_t* bfarr = new uint32_t[bfs]{0};
+
     for (size_t i=0; i<leafs.size(); i++) {
+        uint32_t* bfarr = new uint32_t[bfs]{0};
         leafs[i] = new Node(new BloomFilter(mSize,num_hashes,bfarr),i*offset,i*offset+offset-1);
         leafs[i]->filter->isLeaf = true;
         for (size_t j=0; j<offset; j++) {

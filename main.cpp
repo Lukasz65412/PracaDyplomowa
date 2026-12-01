@@ -8,9 +8,9 @@
 
 
 int main() {
-    BloomFilterTree tree(2,17,2);
+    BloomFilterTree tree(2,82,6);
     dbu::record *t = dbu::gen(100);
-    tree.build(t,50,10);
+    tree.build(t,100,10);
 
     Node * tmp = tree.root;
 
@@ -18,14 +18,10 @@ int main() {
         std::cout << tmp->startKey <<"-"<<tmp->endKey<<"-"<<tmp->filter->isLeaf<<"-"<<tmp->filter->array_len<<"-" << std::endl;
         tmp = tmp->children[0];
     }
-    for (int i = 0; i<tree.leafs.size(); i++) {
-        std::cout<<i<<" - "<<tree.leafs[i]->startKey<<" - "<<tree.leafs[i]->endKey<<std::endl;
-    }
 
-    std::cout<<"FB "<<tree.leafs[1]->filter->array[1]<<std::endl;
+    std::string key = t[67].value;
+    std::string key1 = t[69].value;
 
-    std::string key = "00000029";
-    std::string key1 = "00000029";
     std::string keys[2]{key,key1};
 
     std::vector<Node *> *res;
@@ -45,6 +41,7 @@ int main() {
     trees[0].push_back(tree.root);
     trees[1].push_back(tree.root);
     res = avx2::conjunctionSearch(trees, keys);
+    std::cout<<res->size()<<std::endl;
     if (res != nullptr) {
         for (auto a : *res) {
             for (int i = a->startKey; i <= a->endKey; i++) {

@@ -1,21 +1,23 @@
-cmake_minimum_required(VERSION 4.3)
-project(PracaDyplomowa)
+cmake_minimum_required(VERSION 3.15)
+project(PracaDyplomowa LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(PracaDyplomowa main.cpp
+add_executable(app main.cpp
+        AVX2Search.h
+        AVX2Search.cpp
         BloomFilter.h
-        BloomFilterTree.h
         BloomFilter.cpp
+        BloomFilterTree.h
         BloomFilterTree.cpp
         DBUtility.h
+        DBUtility.cpp
         MurmurHash3.h
         MurmurHash3.cpp
         node.h
-        AVX2Search.h
-        AVX2Search.cpp
-        DBUtility.cpp
+        BFSearch.h
+        BFSearch.cpp
 )
 
-target_compile_options(PracaDyplomowa PRIVATE -march=native)
-
+target_compile_options(app PRIVATE -mavx2)

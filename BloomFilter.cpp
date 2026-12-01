@@ -41,7 +41,7 @@ bool BloomFilter::find(int * keyHashes) {
 
 void BloomFilter::merge(BloomFilter* other) {
     for (size_t i=0; i<array_len; i++) {
-        array[i] = array[i] | other->array[other->i];
+        array[i] = array[i] | other->array[i];
     }
 }
 

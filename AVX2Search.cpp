@@ -12,15 +12,33 @@ static __m256i oper;
 static __m256i operMask;
 
 
-static void gather(uint32_t * arr) {
+static void gather(std::vector<Node *>* nodes, size_t bf_array_size, size_t current_starting_node, size_t offset , __m256i* result) {
+    for (unsigned int & k : gatherArray) {
+        k=0;
+    }
 
+    int iterator=0;
+    int i=0;
+    int j=offset;
+    while (iterator<8 && current_starting_node+i<nodes->size()) {
+        gatherArray[iterator] = nodes->at(current_starting_node+i)->filter->array[j];
+        if (j<bf_array_size-1) {
+            j++;
+        }
+        else {
+            j=0;
+            i++;
+        }
+        iterator++;
+    }
+    *result = _mm256_loadu_si256(reinterpret_cast<__m256i const *>(gatherArray));
 }
 static void gather_2(std::vector<Node *>* nodes, size_t bf_array_size, size_t current_starting_node, size_t offset , __m256i* result) {
     for (unsigned int & k : gatherArray) {
         k=0;
     }
 
-    int iterator;
+    int iterator=0;
     int i=0;
     int j=offset;
     while (iterator<4 && current_starting_node+i<nodes->size()) {
@@ -58,23 +76,23 @@ std::vector<Node *>* avx2::disjunctionSearch(std::vector<Node *> BFTroots[], con
     for (size_t i=0; i<2; i++) {
         masks[i] = MakeMask(key[i], BFTroots[i].at(0)->filter->m ,BFTroots[i].at(0)->filter->k_hashes);
     }
-    std::cout<<"Mask Created"<<std::endl;
+
     std::vector<Node *> * result = new std::vector<Node *>[2];
 
-    size_t BF_Array_Size = (BFTroots[0].at(0)->filter->m-1)/32 + 1;
+    size_t BF_Array_Size = BFTroots[0].at(0)->filter->array_len;
 
     size_t offset = 0;
-    size_t maskSize = (BFTroots[0].at(0)->filter->m-1)/32 + 1;
+
     uint32_t isFound[2] = {0xFFFFFFFF,0xFFFFFFFF};
 
 
-    for (size_t i=0; i<std::max(BFTroots[0].at(0)->filter->array_len, BFTroots[1].at(0)->filter->array_len); i+=4) {
+    for (size_t i=0; i<std::max(BFTroots[0].size(), BFTroots[1].size()); i+=4) {
         //size_t end = std::min(len,i+4);
 
-        offset = i % maskSize;
+        offset = i % BF_Array_Size;
         for (size_t j=0; j<4; j++) {
-            operationMaskArr[j] = masks[0][(j+offset)%maskSize];
-            operationMaskArr[j+4] = masks[1][(j+offset)%maskSize];
+            operationMaskArr[j] = masks[0][(j+offset)%BF_Array_Size];
+            operationMaskArr[j+4] = masks[1][(j+offset)%BF_Array_Size];
         }
 
         oper = _mm256_loadu2_m128i(reinterpret_cast<__m128i const *>(BFTroots[0].at(0)->filter->array+i), reinterpret_cast<__m128i const *>(BFTroots[1].at(0)->filter->array+i));
@@ -87,7 +105,7 @@ std::vector<Node *>* avx2::disjunctionSearch(std::vector<Node *> BFTroots[], con
 
             isFound[0] &= operationArr[j];
             isFound[1] &= operationArr[j+4];
-            if ((j+offset)%maskSize == maskSize - 1) {
+            if ((j+offset)%BF_Array_Size == BF_Array_Size - 1) {
                 std::cout<<"Check"<<std::endl;
                 if (isFound[0] != 0 && i+j < BF_Array_Size) {
                     result[0].push_back(BFTroots[0].at((i+j)/BF_Array_Size));
@@ -134,11 +152,12 @@ std::vector<Node *>* avx2::disjunctionSearch(std::vector<Node *> BFTroots[], con
 }
 
 std::vector<Node *>* avx2::conjunctionSearch(std::vector<Node *> BFTroots[], const std::string key[]) {
+
     int * masks[2];
     masks[0] = MakeMask(key[0], BFTroots[0].at(0)->filter->m ,BFTroots[0].at(0)->filter->k_hashes);
     masks[1] = MakeMask(key[1], BFTroots[1].at(0)->filter->m ,BFTroots[1].at(0)->filter->k_hashes);
 
-    std::cout<<"Mask Created"<<std::endl;
+
     std::vector<Node *> * result = new std::vector<Node *>[2];
 
     size_t BF_Array_Size = BFTroots[0].at(0)->filter->array_len;
