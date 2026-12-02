@@ -11,7 +11,7 @@ static size_t iter;
 static __m256i oper;
 static __m256i operMask;
 
-
+//TODO
 static void gather(std::vector<Node *>* nodes, size_t bf_array_size, size_t current_starting_node, size_t offset , __m256i* result) {
     for (unsigned int & k : gatherArray) {
         k=0;
@@ -33,6 +33,8 @@ static void gather(std::vector<Node *>* nodes, size_t bf_array_size, size_t curr
     }
     *result = _mm256_loadu_si256(reinterpret_cast<__m256i const *>(gatherArray));
 }
+
+//DONE
 static void gather_2(std::vector<Node *>* nodes, size_t bf_array_size, size_t current_starting_node, size_t offset , __m256i* result) {
     for (unsigned int & k : gatherArray) {
         k=0;
@@ -59,6 +61,7 @@ static void gather_2(std::vector<Node *>* nodes, size_t bf_array_size, size_t cu
 
 //zakladamy ze kluzce sa posortowane
 
+//DONE
 int* avx2::MakeMask(std::string key, size_t BFSize, int k_hashes) {
     int* ret = new int[(BFSize-1)/32 + 1]{0};
     uint32_t res;
@@ -71,6 +74,8 @@ int* avx2::MakeMask(std::string key, size_t BFSize, int k_hashes) {
 }
 //Koniunkcja i dysujnckja na razie dla dwoch kluczy - musze pomyslec jak dla wiekszej liczby kluczy to optymalnie zaladowac do AVX
 //Zakladamy tez ze przeszukiwane tabele maja takie same rozmiary i klucze
+
+//TODO
 std::vector<Node *>* avx2::disjunctionSearch(std::vector<Node *> BFTroots[], const std::string key[]) {
     int * masks[2];
     for (size_t i=0; i<2; i++) {
@@ -151,6 +156,7 @@ std::vector<Node *>* avx2::disjunctionSearch(std::vector<Node *> BFTroots[], con
     return avx2::disjunctionSearch(result1, key);
 }
 
+//DONE
 std::vector<Node *>* avx2::conjunctionSearch(std::vector<Node *> BFTroots[], const std::string key[]) {
 
     int * masks[2];
@@ -197,12 +203,27 @@ std::vector<Node *>* avx2::conjunctionSearch(std::vector<Node *> BFTroots[], con
         }
     }
 
-    auto fresult = new bool[std::max(result[0].size(),result[1].size())][2]{0};
+
+    if (result[0].empty() || result[1].empty()) {
+        return nullptr;
+    }
+
+    //auto fresult = new bool[std::max(result[0].size(),result[1].size())][2]{0};
+    std::vector<Node *> * result1 = new std::vector<Node *>[2];
     size_t iter1=0,iter2=0;
     while (iter1 < result[0].size() && iter2 < result[1].size()) {
         if (result[0].at(iter1)->startKey <= result[1].at(iter2)->endKey && result[1].at(iter2)->startKey <= result[0].at(iter1)->endKey) {
-            fresult[iter1][0] = 1;
-            fresult[iter2][1] = 1;
+           // fresult[iter1][0] = 1;
+            //fresult[iter2][1] = 1;
+
+            if (result[0].at(iter1)->filter->isLeaf) {
+                result1[0].push_back(result[0].at(iter1));
+                result1[1].push_back(result[1].at(iter2));
+            }
+            else {
+                result1[0].insert(result1[0].end(),result[0].at(iter1)->children.begin(),result[0].at(iter1)->children.end());
+                result1[1].insert(result1[1].end(),result[1].at(iter2)->children.begin(),result[1].at(iter2)->children.end());
+            }
         }
         if (result[1].at(iter2)->endKey < result[0].at(iter1)->endKey) {
             iter2 ++;
@@ -211,11 +232,10 @@ std::vector<Node *>* avx2::conjunctionSearch(std::vector<Node *> BFTroots[], con
             iter1++;
         }
     }
-    if (result[0].empty() || result[1].empty()) {
-        return nullptr;
-    }
+
 
     if (result[0].at(0)->filter->isLeaf) {
+        /*
         std::vector<Node *> * res1 = new std::vector<Node *>();
         for (size_t j=0; j<result[0].size(); j++) {
             if (fresult[j][0]) {
@@ -223,8 +243,11 @@ std::vector<Node *>* avx2::conjunctionSearch(std::vector<Node *> BFTroots[], con
             }
         }
         return res1;
+        */
+        return &result1[0];
     }
     if (result[1].at(0)->filter->isLeaf) {
+        /*
         std::vector<Node *> * res1 = new std::vector<Node *>();
         for (size_t j=0; j<result[1].size(); j++) {
             if (fresult[j][1]) {
@@ -232,10 +255,14 @@ std::vector<Node *>* avx2::conjunctionSearch(std::vector<Node *> BFTroots[], con
             }
         }
         return res1;
+        */
+        return &result1[1];
+    }
+    if (result1[0].empty() || result1[1].empty()) {
+        return nullptr;
     }
 
-    std::vector<Node *> * result1 = new std::vector<Node *>[2];
-
+    /*
     for (size_t j=0; j<std::max(result[0].size(),result[1].size()); j++) {
         if (fresult[j][0]) {
             result1[0].insert(result1[0].end(),result[0].at(j)->children.begin(),result[0].at(j)->children.end());
@@ -245,9 +272,11 @@ std::vector<Node *>* avx2::conjunctionSearch(std::vector<Node *> BFTroots[], con
         }
     }
     free(fresult);
+    */
     return avx2::conjunctionSearch(result1, key);
 }
 
+//TODO
 std::vector<Node *>* avx2::levelSearch(std::vector<Node *>* nodes, const std::string key[], size_t trees_Number, size_t mSize, size_t hashes_number, bool (*op)(bool,bool)) {
 
     /*
@@ -351,6 +380,7 @@ std::vector<Node *>* avx2::levelSearch(std::vector<Node *>* nodes, const std::st
     return  nullptr;
 }
 
+//TODO
 std::vector<Node *>* avx2::leavesSearch(std::vector<Node *>* nodes, const std::string &key) {
     int* mask = MakeMask(key, nodes->at(0)->filter->m, nodes->at(0)->filter->k_hashes);
     size_t BF_Array_Size = (nodes->at(0)->filter->m-1)/32 + 1;

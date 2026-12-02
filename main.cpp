@@ -2,6 +2,7 @@
 #include <iostream>
 
 #include "AVX2Search.h"
+#include "BFSearch.h"
 #include "BloomFilter.h"
 #include "BloomFilterTree.h"
 #include "DBUtility.h"
@@ -19,12 +20,12 @@ int main() {
         tmp = tmp->children[0];
     }
 
-    std::string key = t[67].value;
-    std::string key1 = t[69].value;
+    const std::string key = t[67].value;
+    const std::string key1 = t[68].value;
+    //const std::string key1 = "31245";
 
-    std::string keys[2]{key,key1};
+    const std::string keys[2]{key,key1};
 
-    std::vector<Node *> *res;
     /*
     res = avx2::levelSearch(&tree.leafs, key);
     std::cout<<"levelSize: "<<res->size()<<std::endl;
@@ -40,19 +41,34 @@ int main() {
     std::vector<Node *> * trees = new std::vector<Node *>[2];
     trees[0].push_back(tree.root);
     trees[1].push_back(tree.root);
-    res = avx2::conjunctionSearch(trees, keys);
-    std::cout<<res->size()<<std::endl;
+    const std::vector<Node *> *res = avx2::conjunctionSearch(trees, keys);
+    std::cout<<"T1"<<std::endl;
     if (res != nullptr) {
+        std::cout<<res->size()<<std::endl;
         for (auto a : *res) {
-            for (int i = a->startKey; i <= a->endKey; i++) {
+            for (size_t i = a->startKey; i <= a->endKey; i++) {
                 if (!keys[0].compare(t[i].value) || !keys[1].compare(t[i].value)) {
                     std::cout <<i << " - " << t[i].value << std::endl;
                 }
             }
         }
     }
-    //delete t;
-    //tree.deleteTree(tree.root->children);
-    //delete tree.root;
+    const std::vector<Node *> *res1 = bfstd::conjunctionSearch(trees, keys);
+    std::cout<<"T2"<<std::endl;
+    if (res1 != nullptr) {
+        std::cout<<res1->size()<<std::endl;
+        for (auto a : *res1) {
+            for (size_t i = a->startKey; i <= a->endKey; i++) {
+                if (!keys[0].compare(t[i].value) || !keys[1].compare(t[i].value)) {
+                    std::cout <<i << " - " << t[i].value << std::endl;
+                }
+            }
+        }
+    }
+    tree.deleteTree(tree.root->children);
+    delete tree.root;
+    delete[] trees;
+    //delete res;
+    delete[] t;
     return 0;
 }

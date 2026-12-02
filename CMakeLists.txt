@@ -21,3 +21,20 @@ add_executable(app main.cpp
 )
 
 target_compile_options(app PRIVATE -mavx2)
+
+add_executable(test Test.cpp
+        AVX2Search.h
+        AVX2Search.cpp
+        BloomFilter.h
+        BloomFilter.cpp
+        BloomFilterTree.h
+        BloomFilterTree.cpp
+        DBUtility.h
+        DBUtility.cpp
+        MurmurHash3.h
+        MurmurHash3.cpp
+        node.h
+        BFSearch.h
+        BFSearch.cpp
+)
+target_compile_options(test PRIVATE -mavx2)
