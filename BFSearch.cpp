@@ -19,6 +19,57 @@ int* bfstd::MakeMask(std::string key, size_t BFSize, int k_hashes) {
 //Koniunkcja i dysujnckja na razie dla dwoch kluczy - musze pomyslec jak dla wiekszej liczby kluczy to optymalnie zaladowac do AVX
 //Zakladamy tez ze przeszukiwane tabele maja takie same rozmiary i klucze
 
+std::vector<Node *>* bfstd::Search(std::vector<Node *> *BFTroots, const std::string key) {
+    int * masks;
+    masks = MakeMask(key, BFTroots->at(0)->filter->m ,BFTroots->at(0)->filter->k_hashes);
+
+    std::vector<Node *> * result = new std::vector<Node *>;
+
+    size_t BF_Array_Size = BFTroots->at(0)->filter->array_len;
+
+    size_t offset = 0;
+    bool isFound = true;
+
+    for (size_t i=0; i<BFTroots->size(); i++) {
+        for (size_t j=0;j<BF_Array_Size;j++) {
+            if ((BFTroots->at(i)->filter->array[j] & masks[j]) != masks[j]) {
+                isFound = false;
+            }
+        }
+        if (isFound) {
+            result->push_back(BFTroots->at(i));
+        }
+        isFound = true;
+    }
+
+    if (result->empty()) {
+        return nullptr;
+    }
+
+    std::vector<Node *> * result1 = new std::vector<Node *>;
+    //auto fresult = new bool[std::max(result[0].size(),result[1].size())][2]{0};
+    size_t iter1=0;
+    while (iter1 < result->size()) {
+            if (result->at(iter1)->filter->isLeaf) {
+                result1->push_back(result->at(iter1));
+            }
+            else {
+                result1->insert(result1->end(),result->at(iter1)->children.begin(),result->at(iter1)->children.end());
+            }
+            iter1++;
+    }
+
+    if (result->at(0)->filter->isLeaf) {
+        return result1;
+    }
+
+    if (result1->empty()) {
+        return nullptr;
+    }
+
+    return bfstd::Search(result1, key);
+}
+
 //TODO
 std::vector<Node *>* bfstd::disjunctionSearch(std::vector<Node *> BFTroots[], const std::string key[]) {
     int * masks[2];

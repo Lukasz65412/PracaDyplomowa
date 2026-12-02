@@ -6,6 +6,7 @@
 #include "BloomFilterTree.h"
 
 namespace bfstd {
+    std::vector<Node *>* Search(std::vector<Node *> *BFTroots, std::string key);
     std::vector<Node *>* disjunctionSearch(std::vector<Node *> BFTroots[], const std::string key[]);
     std::vector<Node *>* conjunctionSearch(std::vector<Node *> nodes[], const std::string key[]);
     std::vector<Node *>* leavesSearch(std::vector<Node *>* nodes, const std::string &key);

@@ -75,6 +75,67 @@ int* avx2::MakeMask(std::string key, size_t BFSize, int k_hashes) {
 //Koniunkcja i dysujnckja na razie dla dwoch kluczy - musze pomyslec jak dla wiekszej liczby kluczy to optymalnie zaladowac do AVX
 //Zakladamy tez ze przeszukiwane tabele maja takie same rozmiary i klucze
 
+std::vector<Node *>* avx2::Search(std::vector<Node *> *BFTroots, std::string key) {
+    int * masks;
+    masks = MakeMask(key, BFTroots->at(0)->filter->m ,BFTroots->at(0)->filter->k_hashes);
+
+    std::vector<Node *> * result = new std::vector<Node *>;
+
+    size_t BF_Array_Size = BFTroots->at(0)->filter->array_len;
+
+    size_t offset = 0;
+    uint32_t isFound = 0xFFFFFFFF;
+
+    for (size_t i=0; i<BFTroots->size() * BF_Array_Size; i+=8) {
+        offset = i % BF_Array_Size;
+        for (size_t j=0; j<8; j++) {
+            operationMaskArr[j] = masks[(j+offset)%BF_Array_Size];
+        }
+
+        gather(BFTroots,BF_Array_Size,i/BF_Array_Size,offset,&oper);
+        operMask = _mm256_loadu_si256(reinterpret_cast<__m256i const *>(operationMaskArr));
+        oper = _mm256_and_si256(oper, operMask);
+        oper = _mm256_cmpeq_epi32(oper, operMask);
+        _mm256_store_si256(reinterpret_cast<__m256i *>(operationArr), oper);
+
+        for (size_t j=0; j<8; j++) {
+            isFound &= operationArr[j];
+            if ((j+offset)%BF_Array_Size == BF_Array_Size - 1) {
+                if (isFound != 0 && i+j < BFTroots->size() * BF_Array_Size) {
+                    result->push_back(BFTroots->at((i+j)/BF_Array_Size));
+                }
+                isFound = 0xFFFFFFFF;
+            }
+        }
+    }
+
+    if (result->empty()) {
+        return nullptr;
+    }
+
+    std::vector<Node *> * result1 = new std::vector<Node *>;
+    size_t iter1=0;
+    while (iter1 < result->size()) {
+            if (result->at(iter1)->filter->isLeaf) {
+                result1->push_back(result->at(iter1));
+            }
+            else {
+                result1->insert(result1->end(),result->at(iter1)->children.begin(),result->at(iter1)->children.end());
+            }
+            iter1++;
+    }
+
+    if (result->at(0)->filter->isLeaf) {
+        return result1;
+    }
+
+    if (result1->empty()) {
+        return nullptr;
+    }
+
+    return avx2::Search(result1, key);
+}
+
 //TODO
 std::vector<Node *>* avx2::disjunctionSearch(std::vector<Node *> BFTroots[], const std::string key[]) {
     int * masks[2];
@@ -156,7 +217,7 @@ std::vector<Node *>* avx2::disjunctionSearch(std::vector<Node *> BFTroots[], con
     return avx2::disjunctionSearch(result1, key);
 }
 
-//DONE
+//TODO
 std::vector<Node *>* avx2::conjunctionSearch(std::vector<Node *> BFTroots[], const std::string key[]) {
 
     int * masks[2];

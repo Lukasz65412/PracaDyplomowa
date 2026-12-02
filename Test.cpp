@@ -25,38 +25,44 @@ int main(int argc, char *argv[]) {
     dbu::record *t = dbu::gen(n);
     tree.build(t,n,p);
 
-    const std::string key = t[35].value;
-    const std::string key1 = t[35].value;
-    //const std::string key1 = "31245";
-    const std::string keys[2]{key,key1};
 
-    std::vector<Node *> * trees = new std::vector<Node *>[2];
-    trees[0].push_back(tree.root);
-    trees[1].push_back(tree.root);
+    const std::string key = t[n/7].value;
+    std::cout <<"Key: " << key << std::endl;
+    //const std::string key1 = "31245";
+
+    std::vector<Node *> * trees = new std::vector<Node *>;
+    trees->push_back(tree.root);
+
 
     std::chrono::time_point avxstart = std::chrono::high_resolution_clock::now();
-    const std::vector<Node *> *res = avx2::conjunctionSearch(trees, keys);
+    const std::vector<Node *> *res = avx2::Search(trees, key);
     std::chrono::time_point avxend = std::chrono::high_resolution_clock::now();
     if (res != nullptr) {
         for (auto a : *res) {
             for (size_t i = a->startKey; i <= a->endKey; i++) {
-                if (!keys[0].compare(t[i].value) || !keys[1].compare(t[i].value)) {
-                    std::cout<<"Found: " <<i << " - " << t[i].value << std::endl;
+                if (!key.compare(t[i].value)) {
+                    std::cout<<"Found AVX: " <<i << " - " << t[i].value << std::endl;
                 }
             }
         }
     }
+    else {
+        std::cout<<"AVX Not Found!"<<std::endl;
+    }
     std::chrono::time_point bfstart = std::chrono::high_resolution_clock::now();
-    const std::vector<Node *> *res1 = bfstd::conjunctionSearch(trees, keys);
+    const std::vector<Node *> *res1 = bfstd::Search(trees, key);
     std::chrono::time_point bfend = std::chrono::high_resolution_clock::now();
     if (res1 != nullptr) {
         for (auto a : *res1) {
             for (size_t i = a->startKey; i <= a->endKey; i++) {
-                if (!keys[0].compare(t[i].value) || !keys[1].compare(t[i].value)) {
-                    std::cout<<"Found: " <<i << " - " << t[i].value << std::endl;
+                if (!key.compare(t[i].value) ) {
+                    std::cout<<"Found BF: " <<i << " - " << t[i].value << std::endl;
                 }
             }
         }
+    }
+    else {
+        std::cout<<"BF Not Found!"<<std::endl;
     }
 
     std::chrono::duration<double, std::milli> avxms = avxend - avxstart;
@@ -65,7 +71,7 @@ int main(int argc, char *argv[]) {
     std::cout <<"BF T: " << bfms.count() << "ms\n";
     tree.deleteTree(tree.root->children);
     delete tree.root;
-    delete[] trees;
+    delete trees;
     //delete res;
     delete[] t;
     return 0;
